@@ -9,7 +9,7 @@ It works with the SpriteAI.io MCP server (`https://spriteai.io/api/mcp`), availa
 Claude Code (personal skills):
 
 ```bash
-git clone https://github.com/spriteai-org/spriteai-skill ~/.claude/skills/spriteai-skill
+git clone https://github.com/spriteai-org/spriteai-skill ~/.claude/skills/spriteai
 ```
 
 Then connect the server once:
