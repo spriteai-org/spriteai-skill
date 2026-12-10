@@ -30,7 +30,7 @@ Look for SpriteAI.io tools such as `list_options`. If they are missing, connect 
 - Read the atlas JSON before writing animation code: frame size, order, durations and facings come from it.
 - Pixel art: import with nearest-neighbour filtering, no mipmaps, no compression. Unity: Filter Mode Point, Compression None, Pixels Per Unit = cell size. Godot 4: Texture Filter Nearest.
 - Godot 4: `AnimatedSprite2D` + the exported `SpriteFrames` (`.tres`). Unity: the exported sheet sliced by cell size, or the `.spriteai` atlas. Phaser: `this.load.atlas(key, png, json)`. RPG Maker MZ/MV: copy `$Name.png` into `img/characters/`.
-- Synced sound (when `list_options` offers it, +3 credits per clip): the export has `audio/<move>.wav`. Play it on the clip's first frame. Its length matches one loop of the animation.
+- Synced sound (when `list_options` offers it, charged once per move across its directions): the export has `audio/<move>.wav`. Play it on the clip's first frame. Its length matches one loop of the animation.
 - Keep a short note of what was generated (character, moves, credits) in the user's art README or commit message.
 
 ## 4. Good requests
