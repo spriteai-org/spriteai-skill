@@ -24,7 +24,13 @@ Other agents: see https://spriteai.io/agents.md for Cursor, Codex, VS Code, Wind
 
 - Checks options and prices first, reuses existing characters and quotes jobs before spending credits.
 - Exports with your engine's preset and writes the import code.
-- Asks before any job over 40 credits.
+- Asks before spending over 40 credits unless that amount is already authorized.
+
+## Check the live connection
+
+Run `node scripts/check.mjs` from this folder with Node 20 or later. The public checks verify OAuth discovery and match the live tool directory against supported options. With a read-only API key available as `SPRITEAI_KEY`, the script also checks MCP initialization, every published input schema and a no-charge quote over both transports. It never submits a generation.
+
+Use the [live tool directory](https://spriteai.io/api/v1/tools) to check arguments and [options](https://spriteai.io/api/v1/options) for current prices. Read [workflow details](references/workflows.md) for original images, direction approvals, item sheets, and exports.
 
 ## Links
 
