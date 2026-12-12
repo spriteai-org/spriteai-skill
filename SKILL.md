@@ -23,10 +23,10 @@ For [REST](https://spriteai.io/developers.md), use `https://spriteai.io/api/v1` 
 ## Build an animation
 
 1. Check `list_characters`, `get_character`, `list_styles` and `list_motions` before creating assets. Reuse the intended character and look. Use returned IDs, including for custom motions.
-2. For a new design, quote `create_character`. Example input follows.
+2. For a new design, quote `create_character`. To match Studio's pixel character picker, select `pro`. The API also accepts `fast` for a lower-cost draft. Check the actual quote before ordering. Studio's first-design promotion may differ from the API price.
 
 ```json
-{"name":"Moss","words":"Round green forest courier with a yellow satchel","style":"pixel","pixel_size":32,"candidates":1,"quality":"fast","dry_run":true}
+{"name":"Moss","words":"Round green forest courier with a yellow satchel","style":"pixel","pixel_size":32,"candidates":1,"quality":"pro","dry_run":true}
 ```
 
 3. Submit with a UUID after approval, removing `dry_run`. For four candidates, inspect each returned look before choosing one. For existing artwork, follow [uploads](references/workflows.md#uploads).

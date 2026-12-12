@@ -18,7 +18,7 @@ Create a still pose with `add_pose`. Pass a ready pose image ID from `get_charac
 
 - For RPG Maker MV or MZ set `motion: "walk"` and `rpg_format: "mz"`. XP uses `"xp"`. Approve south, east and north views. Omit facings, frames, mirror, custom poses and sound so the walking layout supplies its own settings. Check flipped details on the west row. Export with `engine: "rpgmaker"` and omit FPS.
 - `sound: true` buys one synced WAV per move across its directions. Check `list_options.sound` for supported durations. Wait for `audioStatus` and inspect `audioSrc` on the job or animation. Re-export after the WAV is ready. Changing playback FPS can desynchronize sound.
-- For a paid-plan batch, quote `start_batch` with `characters`, `motions`, `facings` and `pause_after_views: true` if views are missing. Check the combination limit. Review `get_batch`, approve each required view, then quote `resume_batch` with the batch ID before continuing. Keep the remaining budget for the motion step.
+- For a paid-plan batch, quote `start_batch` with `characters`, `motions`, `facings` and `pause_after_views: true` if views are missing. Use only compass directions for batches. For the original `as` view, use `animate` separately. Check the combination limit. Review `get_batch`, approve each required view, then quote `resume_batch` with the batch ID before continuing. Keep the remaining budget for the motion step.
 - For non-RPG exports, `cell` controls output size and `fps` controls playback. Default timing preserves generated frame durations. Engine formats and optional `files` come from options.
 
 ## Items and world assets
