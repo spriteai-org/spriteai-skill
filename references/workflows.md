@@ -23,7 +23,7 @@ Create a still pose with `add_pose`. Pass a ready pose image ID from `get_charac
 
 ## Items and world assets
 
-Use `create_items` with a `names` array. Individual images are priced per item. Use `style: "pixel"` with `pixel_size` for the native grid. `size` controls the collection cell. For one Pro sheet, supply nine distinct names and `sheet: true`. Check the sheet-specific grids. Look up delivered files with `list_items` and the job receipt. Inspect missing or flagged cells before import.
+Use `create_items` with a `names` array. Individual images are priced per item. Use `style: "pixel"` with `pixel_size` for the native grid. `size` controls the collection cell. For one Pro sheet, supply nine distinct names and `sheet: true`. Check the sheet-specific grids. For a sheet, read `cells` on the individual job receipt and download each available `file`. Check `list_items` for the matching entries after delivery. Inspect missing or flagged cells before import.
 
 ```json
 {"names":["Pear","Apple","Plum","Lemon","Peach","Melon","Fig","Carrot","Turnip"],"sheet":true,"style":"pixel","pixel_size":32,"dry_run":true}
