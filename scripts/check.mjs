@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// Zero-credit capability probe for the hosted SpriteAI.io server. Node 20+.
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+
+const base='https://spriteai.io';
+export async function check(send=fetch, key=process.env.SPRITEAI_KEY) {
+  const http=async(path,init={})=>send(base+path,{redirect:'error',signal:AbortSignal.timeout(25000),...init});
+  async function json(path,init){
+    const response=await http(path,init);
+    if(!response.ok)throw Error(path+' HTTP '+response.status);
+    return response.json();
+  }
+  const denial=await http('/api/mcp');
+  assert.equal(denial.status,401);
+  const metadata=base+'/.well-known/oauth-protected-resource/api/mcp';
+  assert.ok(denial.headers.get('www-authenticate')?.includes(metadata),'Missing resource challenge');
+  const resource=await json(new URL(metadata).pathname);
+  assert.equal(resource.resource,base+'/api/mcp');
+  assert.ok(resource.authorization_servers.includes(base));
+  const issuer=await json('/.well-known/oauth-authorization-server');
+  assert.equal(issuer.issuer,base);
+  assert.ok(issuer.code_challenge_methods_supported.includes('S256'));
+  const {tools}=await json('/api/v1/tools'),options=await json('/api/v1/options');
+  const names=tools.map(t=>t.name).sort();
+  assert.deepEqual(names,Object.keys(options.tools).sort());
+  const fields=name=>tools.find(t=>t.name===name).inputSchema.properties;
+  const paid=names.filter(name=>options.tools[name].cost==='quoted');
+  for(const name of paid){
+    assert.equal(fields(name).dry_run.type,'boolean');
+    assert.equal(fields(name).operation_id.format,'uuid');
+  }
+  assert.deepEqual(fields('create_character').pixel_size.enum,options.character.pixelGrid.choices);
+  assert.deepEqual(fields('create_items').pixel_size.enum,options.item.pixelGrid.choices);
+  assert.deepEqual(fields('export_sheet').engine.enum,options.export.engines.map(e=>e.id));
+  assert.deepEqual(fields('animate').quality.enum,options.animation.qualities.map(q=>q.id));
+  assert.ok(fields('animate').facings.items.enum.includes('as')&&fields('approve_view').facing.enum.includes('as'));
+  for(const field of ['start_pose','end_pose'])assert.equal(fields('animate')[field].type,'string');
+  const result={discovery:true,tools:names.length,quotedTools:paid.length,authenticated:false,creditsSpent:0};
+  if(!key)return result;
+  const headers={Authorization:'Bearer '+key,Accept:'application/json, text/event-stream','Content-Type':'application/json'};
+  let id=0;
+  async function rpc(method,params){
+    const reply=await json('/api/mcp',{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:++id,method,params})});
+    if(reply.error||reply.result?.isError)throw Error('MCP '+method+' failed');
+    return reply.result;
+  }
+  const init=await rpc('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'spriteai-skill-check',version:'1.0.0'}});
+  headers['MCP-Protocol-Version']=init.protocolVersion;
+  const ready=await http('/api/mcp',{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})});
+  assert.equal(ready.status,202);
+  const published=(await rpc('tools/list',{})).tools;
+  assert.deepEqual(published,tools.map(({rest,...tool})=>tool));
+  const call=async(name,args)=>JSON.parse((await rpc('tools/call',{name,arguments:args})).content[0].text);
+  assert.deepEqual(await call('list_options',{}),options);
+  const args={name:'Moss',words:'Green forest courier',style:'pixel',pixel_size:32,quality:'fast',dry_run:true};
+  const viaRest=await json('/api/v1/characters',{method:'POST',headers,body:JSON.stringify(args)});
+  const viaMcp=await call('create_character',args);
+  assert.equal(viaRest.dry_run,true);assert.deepEqual(viaMcp,viaRest);
+  assert.equal(viaMcp.estimate.credits,options.tools.create_character.billing.byQuality.fast);
+  return {...result,authenticated:true,schemasMatch:true,quotesMatch:true};
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  check().then(result=>console.log(JSON.stringify(result))).catch(error=>{
+    console.error('SpriteAI.io check failed. '+(error.name==='AssertionError'?'The live contract has changed.':error.message.slice(0,120)));
+    process.exitCode=1;
+  });
+}

@@ -1,48 +1,38 @@
 ---
 name: spriteai
-description: Make 2D game art with SpriteAI.io from a coding agent — consistent characters, animated sprite sheets (2–16 frames, 1–8 directions), true 16–128 px pixel art, optional synced WAV sound effects, item icons, tilesets, backgrounds and UI kits — and import them into Godot, Unity, Phaser, GameMaker or RPG Maker. Use when the user asks for sprites, a sprite sheet, a walk or attack animation, pixel art, game icons, a tileset or a game UI kit, or wants placeholder art replaced.
+description: Create, quote, and export 2D game assets through SpriteAI.io. Use for character designs, sprite animations, pixel art, inventory sets, tilesets, textures, backgrounds, UI kits, or engine import with the user's SpriteAI.io workspace.
 ---
 
-# SpriteAI.io for coding agents
+# SpriteAI.io
 
-SpriteAI.io is a hosted MCP server at `https://spriteai.io/api/mcp` (Streamable HTTP). It shares the user's characters, credits and exports with SpriteAI.io Studio. Full reference: https://spriteai.io/agents.md · REST API: https://spriteai.io/developers.md · engine import guides: https://spriteai.io/docs/engines.md
+## Connect and inspect
 
-## 1. Make sure the server is connected
+Use the hosted Streamable HTTP server at `https://spriteai.io/api/mcp`. For Claude Code run `claude mcp add --transport http --scope user spriteai https://spriteai.io/api/mcp` when the user wants to connect. Sign in with OAuth using the client's normal flow. For other clients see [connection instructions](https://spriteai.io/agents.md).
 
-Look for SpriteAI.io tools such as `list_options`. If they are missing, connect the server:
+Start with `tools/list`, `list_options` and `get_account`. The live schema defines accepted arguments. Prices and supported choices come from options. If tools look stale, refresh the connection and compare against [the live directory](https://spriteai.io/api/v1/tools). Run `node scripts/check.mjs` from this skill for a no-spend diagnostic. An optional scoped API key in `SPRITEAI_KEY` also checks authenticated MCP and REST quotes.
 
-- Claude Code: `claude mcp add --transport http --scope user spriteai https://spriteai.io/api/mcp`, then `/mcp` and sign in in the browser (OAuth). No API key is needed.
-- Other clients (Cursor, Codex, VS Code, Windsurf, Zed, Gemini CLI, Claude app): follow https://spriteai.io/agents.md.
-- Headless or CI: a scoped key from https://spriteai.io/account/api as `Authorization: Bearer <key>`. Read-only keys can list, quote and export; generating needs a generate key. Never write a key into the repository — use an environment variable.
+For [REST](https://spriteai.io/developers.md), use `https://spriteai.io/api/v1` and an API key from [Account](https://spriteai.io/account/api). Supply `Authorization: Bearer …` only to the matching SpriteAI.io endpoint. OAuth grants stay on the MCP resource, including its files and exports. Keep secrets out of chat, projects, logs and URLs. If the client hides its bearer token, use an authorized file-capable client or Studio for transfers.
 
-## 2. Work in this order
+## Control spending
 
-1. `list_options` — quality tiers, frame ranges, true pixel grid sizes, engine presets, whether synced sound is offered, and the price of every tool. Use these values; do not assume.
-2. `list_characters` before `create_character`. Reuse the user's existing hero so the same character stays the same.
-3. `estimate_cost`, or `dry_run: true` on the paid tool, before any job over 20 credits. Ask the user before any job over 40 credits, and say the credits.
-4. Generate: `create_character` (describe or upload; `pixel_size` 16–128 for true pixel art), then `animate` with the moves, directions and quality. Mirrored directions are free.
-5. Wait with `wait_seconds`, or poll `get_job`. A failed job refunds its credits.
-6. `export_sheet` with the project's engine preset. Exports and re-exports at another size are free.
-7. Retry a request with the same `operation_id`. A repeated request is never charged twice.
+- Quote **every** paid action with `dry_run: true` or `estimate_cost` using the same tool and arguments. The former wraps the quote in `estimate`. Check `credits`, `balance_after`, `executable` and `blockers`. Resolve missing approvals or insufficient credits first.
+- Respect the user's total budget. Ask before spending more than 40 credits unless already authorized for that amount. Credits and dollars are different units. Never buy credits or repeat failed generations without authorization.
+- For a new write, including free edits, view approval and export, create a fresh UUID. Use `operation_id` on MCP or `Idempotency-Key` on REST. On timeout, retry with the same ID and unchanged arguments. An uncertain submission is still pending. Avoid a second purchase.
+- Read-only access supports reads, quotes and exports. Uploads and workspace edits require generate access. A quote alone never grants permission.
 
-## 3. Put the files in the project
+## Build an animation
 
-- Read the atlas JSON before writing animation code: frame size, order, durations and facings come from it.
-- Pixel art: import with nearest-neighbour filtering, no mipmaps, no compression. Unity: Filter Mode Point, Compression None, Pixels Per Unit = cell size. Godot 4: Texture Filter Nearest.
-- Godot 4: `AnimatedSprite2D` + the exported `SpriteFrames` (`.tres`). Unity: the exported sheet sliced by cell size, or the `.spriteai` atlas. Phaser: `this.load.atlas(key, png, json)`. RPG Maker MZ/MV: copy `$Name.png` into `img/characters/`.
-- Synced sound (when `list_options` offers it, charged once per move across its directions): the export has `audio/<move>.wav`. Play it on the clip's first frame. Its length matches one loop of the animation.
-- When get_batch returns partial, read progress, keep all successful files and report only the failed entries. Ask before spending credits on a retry.
-- Keep a short note of what was generated (character, moves, credits) in the user's art README or commit message.
+1. Check `list_characters`, `get_character`, `list_styles` and `list_motions` before creating assets. Reuse the intended character and look. Use returned IDs, including for custom motions.
+2. For a new design, quote `create_character`. To match Studio's pixel character picker, select `pro`. The API also accepts `fast` for a lower-cost draft. Check the actual quote before ordering. Studio's first-design promotion may differ from the API price.
 
-## 4. Good requests
+```json
+{"name":"Moss","words":"Round green forest courier with a yellow satchel","style":"pixel","pixel_size":32,"candidates":1,"quality":"pro","dry_run":true}
+```
 
-- "Make a 48 px true pixel knight with walk and attack in 4 directions, export for Godot 4 and wire it to the player scene."
-- "Give the existing hero a sword slash with a synced sound effect and play both in AnimatedSprite2D."
-- "Make an RPG Maker MZ walking sheet for the innkeeper and drop it in img/characters."
-- "Make a 32 px slime with idle and hop, then 12 matching item icons for the inventory."
+3. Submit with a UUID after approval, removing `dry_run`. For four candidates, inspect each returned look before choosing one. For existing artwork, follow [uploads](references/workflows.md#uploads).
+4. Wait for the image, fetch the latest character and review the selected image. For the original, call `approve_view` with `character`, `look`, `facing: "as"` and a UUID. Use `facings: ["as"]` alone. When compass views are needed, use [directions and poses](references/workflows.md#directions-and-poses). The base image is separate from the compass slots.
+5. Quote `animate` using `character`, optional `look`, a valid `motion`, and `facings`. Use `quality` of `fast` or `pro`, integer `frames` and millisecond `duration` per frame. Omit optional fields for API defaults. See [sound, batches and RPG walks](references/workflows.md#animation-options) for their constraints.
+6. Use `wait_seconds` or poll `get_job` with `job` set to the returned job ID. Follow all returned jobs or the aggregate run. Back off between checks. Stop on failure, cancellation or partial delivery and report what was delivered and refunded. For a partial batch, read each entry in `get_batch.progress` and keep the successful files. A `job.succeeded` webhook can still carry `data.status = "partial"`. Check that field and ask before spending credits on any retry. A completed job can precede its appearance in the workspace. If the receipt succeeded but the asset is still queued, refresh the asset for up to a minute. Keep the receipt ID and stop if the two still disagree. Never export unfinished clips. Check audio separately when requested.
+7. Use `export_sheet` with `animations` containing the animation IDs, `engine` from options and a fresh UUID. Download the returned ZIP or selected files using the same authorization on the matching host. `save_to_project` returns instructions. Write files locally, validating paths and avoiding overwrites. Inspect atlas frame order, sizes, timings and alpha before wiring them into the game. Use nearest-neighbor filtering for pixel art. See [engine guides](https://spriteai.io/docs/engines.md).
 
-## Rules
-
-- Credits are the user's money: quote first, ask above 40 credits, and never loop generations to "try again" without asking.
-- Generated files belong to the user. Do not upload source code, secrets or unrelated files.
-- If a tool returns an error, show its message to the user. Do not retry a refused or failed paid job on your own.
+For items, backgrounds, textures, tilesets or UI kits, use [asset workflows](references/workflows.md#items-and-world-assets). Report delivered paths, operation IDs, credits charged and any remaining issues.
