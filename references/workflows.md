@@ -18,7 +18,7 @@ Create a still pose with `add_pose`. Pass a ready pose image ID from `get_charac
 
 - For RPG Maker MV or MZ set `motion: "walk"` and `rpg_format: "mz"`. XP uses `"xp"`. Approve south, east and north views. Omit facings, frames, mirror, custom poses and sound so the walking layout supplies its own settings. Check flipped details on the west row. Export with `engine: "rpgmaker"` and omit FPS.
 - `sound: true` buys one synced WAV per move across its directions. Check `list_options.sound` for supported durations. Wait for `audioStatus` and inspect `audioSrc` on the job or animation. Re-export after the WAV is ready. Changing playback FPS can desynchronize sound.
-- For a paid-plan batch, quote `start_batch` with `characters`, `motions`, `facings` and `pause_after_views: true` if views are missing. Use only compass directions for batches. For the original `as` view, use `animate` separately. Check the combination limit. Review `get_batch`, approve each required view, then quote `resume_batch` with the batch ID before continuing. Keep the remaining budget for the motion step.
+- For Batch with a subscription or a qualifying credit pack, quote `start_batch` with `characters`, `motions`, `facings` and `pause_after_views: true` if views are missing. Use only compass directions for batches. For the original `as` view, use `animate` separately. Check the combination limit. Review `get_batch`, approve each required view, then quote `resume_batch` with the batch ID before continuing. Keep the remaining budget for the motion step.
 - For non-RPG exports, `cell` controls output size and `fps` controls playback. Default timing preserves generated frame durations. Engine formats and optional `files` come from options.
 
 ## Items and world assets
@@ -30,3 +30,11 @@ Use `create_items` with a `names` array. Individual images are priced per item. 
 ```
 
 For `create_tileset`, `create_texture`, `create_background` or `create_ui_kit`, use `words`, optional `quality`, `style` and the exact per-tool schema. The tools accept different fields. Examples include tileset `view`, `layout` and `cell`, texture `size` and `maps`, and background `layers`. After completion use `export_world_asset` with `asset` set to the returned ID. Only promise features advertised by the running tool.
+
+## Frame downloads
+
+Call `get_animation` after delivery. For each requested direction, read `clip = clips[direction]`, then `clip.versions[clip.active].frames` in order. Use only each entry's `src`. Keep repeated entries, timings and flips. The requested frame count may differ from the delivered timeline. Never increment a filename or use a 404 to find the end.
+
+For private PNGs, the optional Node helper `readFrames(clip)` in `scripts/frames.mjs` returns the ordered entries with bytes. Supply authorization through the environment. It fetches a repeated URL once per invocation and retries a transient or truncated response at most twice. If a listed frame is missing, refresh the list and report any remaining gap. Keep delivered files. Do not pay for a new generation to retry a download.
+
+For `export_sheet`, use the returned ZIP URL or entries in `files` only. Verify member sizes and the atlas before reporting receipt. A successful request alone does not confirm a complete download.
