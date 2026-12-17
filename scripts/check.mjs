@@ -35,6 +35,9 @@ export async function check(send=fetch, key=process.env.SPRITEAI_KEY) {
   assert.deepEqual(fields('export_sheet').engine.enum,options.export.engines.map(e=>e.id));
   assert.deepEqual(fields('animate').quality.enum,options.animation.qualities.map(q=>q.id));
   assert.ok(fields('animate').facings.items.enum.includes('as')&&fields('approve_view').facing.enum.includes('as'));
+  assert.ok(!names.includes('add_pose'));
+  assert.equal(fields('animate').middle_poses.maxItems,4);
+  assert.ok(!tools.find(t=>t.name==='animate').inputSchema.required.includes('facings'));
   for(const field of ['start_pose','end_pose'])assert.equal(fields('animate')[field].type,'string');
   const result={discovery:true,tools:names.length,quotedTools:paid.length,authenticated:false,creditsSpent:0};
   if(!key)return result;

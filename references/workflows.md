@@ -6,17 +6,19 @@ Call `request_upload_url` for MCP. For REST use `POST /api/v1/files`. Send raw i
 
 Pass the returned `id` as `file_id` with `name` to `upload_character`. The REST equivalent is `POST /characters` with `file_id`. Use a different UUID from the upload. A file import preserves its source. Four design alternatives require a text brief.
 
-## Directions and poses
+## Directions and frames
 
-Quote `make_views` with `character`, the chosen `look` and `facings`. For individual views choose `quality` and set `max_credits` to the accepted price. For a pack, use the exact `pack` and corresponding directions from `character.viewPacks` and omit quality. A pack has a fixed price when views are missing. Inspect each new view before `approve_view`, one facing and UUID per call.
+Quote `make_views` with `character`, the chosen `look` and `facings`. For individual views choose `quality` and set `max_credits` to the accepted price. For a pack, use the exact `pack` and corresponding directions from `character.viewPacks` and omit quality. A pack has a fixed price when views are missing. Review newly drawn directions with `approve_view` before animating them, one facing and UUID per call. No approval is needed for the original.
 
-An east view can supply west by reflection when both are selected. The same rule applies to southeast and southwest, and northeast and northwest. Use `mirror: false` for asymmetric designs. Independently drawn sets can require all views. Use the actual quote.
+With 219, omitting `look` uses the outfit containing the default image, falling back to the first outfit if the default is unavailable. Pin the look ID to use a specific outfit. For both batch and single animations, omitting `facings` uses the current image. Send `["s"]` explicitly for a front-facing batch.
 
-Create a still pose with `add_pose`. Pass a ready pose image ID from `get_character` as `start_pose` or `end_pose` to `animate`. Use `add_look` for outfits. Keep the selected look ID throughout the workflow. For edits use `fix_frame` with the animation ID, facing, zero-based index, instruction and optional uploaded PNG mask.
+A saved side can supply its opposite by reflection when both are selected. The same rule applies to southeast and southwest, and northeast and northwest. Use `mirror: false` for asymmetric designs. Independently drawn sets can require all views. Use the actual quote.
+
+Use `get_character` to choose a saved frame in the current outfit. Pass its ID as `start_pose` or `end_pose`. Up to four `middle_poses` can guide the action. These are visual guides, not exact frame locks. For uploaded frames use `create_motion` with `keyframes`. Use `add_look` for outfits. Keep the selected look ID throughout the workflow. For edits use `fix_frame` with the animation ID, facing, zero-based index, instruction and optional uploaded PNG mask.
 
 ## Animation options
 
-- For RPG Maker MV or MZ set `motion: "walk"` and `rpg_format: "mz"`. XP uses `"xp"`. Approve south, east and north views. Omit facings, frames, mirror, custom poses and sound so the walking layout supplies its own settings. Check flipped details on the west row. Export with `engine: "rpgmaker"` and omit FPS.
+- For RPG Maker MV or MZ set `motion: "walk"` and `rpg_format: "mz"`. XP uses `"xp"`. Review newly drawn south, east and north directions. No approval is needed for the original. Omit facings, frames, mirror, custom poses and sound so the walking layout supplies its own settings. Check flipped details on the west row. Export with `engine: "rpgmaker"` and omit FPS.
 - `sound: true` buys one synced WAV per move across its directions. Check `list_options.sound` for supported durations. Wait for `audioStatus` and inspect `audioSrc` on the job or animation. Re-export after the WAV is ready. Changing playback FPS can desynchronize sound.
 - For Batch with a subscription or a qualifying credit pack, quote `start_batch` with `characters`, `motions`, `facings` and `pause_after_views: true` if views are missing. Use only compass directions for batches. For the original `as` view, use `animate` separately. Check the combination limit. Review `get_batch`, approve each required view, then quote `resume_batch` with the batch ID before continuing. Keep the remaining budget for the motion step.
 - For non-RPG exports, `cell` controls output size and `fps` controls playback. Default timing preserves generated frame durations. Engine formats and optional `files` come from options.
