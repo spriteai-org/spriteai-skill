@@ -31,6 +31,13 @@ export async function check(send=fetch, key=process.env.SPRITEAI_KEY) {
     assert.equal(fields(name).operation_id.format,'uuid');
   }
   assert.deepEqual(fields('create_character').pixel_size.enum,options.character.pixelGrid.choices);
+  assert.equal(options.character.cameraAngle.default,'auto');
+  const angles=options.character.cameraAngle.choices.map(a=>a.value);
+  assert.deepEqual(angles,['auto','side','top','iso']);
+  assert.deepEqual(fields('create_character').camera_angle.enum,angles);
+  assert.deepEqual(fields('upload_character').camera_angle.enum,angles);
+  assert.equal(fields('animate').source_image.type,'string');
+  assert.equal(options.animation.asDrawn.sourceImageParameter,'source_image');
   assert.deepEqual(fields('create_items').pixel_size.enum,options.item.pixelGrid.choices);
   assert.deepEqual(fields('export_sheet').engine.enum,options.export.engines.map(e=>e.id));
   assert.deepEqual(fields('animate').quality.enum,options.animation.qualities.map(q=>q.id));
@@ -62,7 +69,7 @@ export async function check(send=fetch, key=process.env.SPRITEAI_KEY) {
   }
   assert.ok(account.authorization.scopes.some(scope=>['sprite:read','sprite:generate'].includes(scope)));
   assert.ok(account.limits.spare_capacity_ceiling>=account.limits.concurrent_jobs);
-  const args={name:'Moss',words:'Green forest courier',style:'pixel',pixel_size:32,quality:'fast',dry_run:true};
+  const args={name:'Moss',words:'Green forest courier',style:'pixel',pixel_size:32,camera_angle:'top',quality:'fast',dry_run:true};
   const viaRest=await json('/api/v1/characters',{method:'POST',headers,body:JSON.stringify(args)});
   const viaMcp=await call('create_character',args);
   assert.equal(viaRest.dry_run,true);assert.deepEqual(viaMcp,viaRest);
