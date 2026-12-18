@@ -51,6 +51,7 @@ export async function check(send=fetch, key=process.env.SPRITEAI_KEY, {localOrig
   assert.ok(fields('animate').facings.items.enum.includes('as')&&fields('approve_view').facing.enum.includes('as'));
   assert.ok(!names.includes('add_pose'));
   assert.equal(fields('create_character').style_file_id.type,'string');
+  assert.equal(fields('create_character').reference_file_ids.maxItems,3);
   assert.equal(fields('create_motion').reference_files.maxItems,options.animation.frames.max);
   assert.equal(fields('create_motion').keyframes.maxItems,fields('animate').middle_poses.maxItems+2);
   assert.equal(fields('create_tileset').transparent_outer.type,'boolean');

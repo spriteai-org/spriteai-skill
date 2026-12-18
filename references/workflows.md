@@ -6,6 +6,12 @@ Call `request_upload_url` for MCP. For REST use `POST /api/v1/files`. Send raw i
 
 Pass the returned `id` as `file_id` with `name` to `upload_character`. The REST equivalent is `POST /characters` with `file_id`. Use a different UUID from the upload. A file import preserves its source. Four design alternatives require a text brief.
 
+For a paid design, upload each reference once. Pass 1–3 approved IDs in order to `create_character` or `POST /characters`. Include `words` and omit both `file_id` and `style_file_id`. Leave unspecified uses open. Built-in styles supply text without consuming a slot. Quote and submit the same arguments. To animate a redesign, choose the finished design first and quote its animation separately.
+
+```json
+{"name":"Wren","words":"Use Image 1 for style, the knight from Image 2 and the shield from Image 3","reference_file_ids":["<style id>","<knight id>","<shield id>"],"dry_run":true}
+```
+
 For a teammate, use `create_character` with a fresh brief and `style_file_id` pointing to an approved character file in this workspace. Use `style: "pixel"` with `pixel_size` for an explicit grid. Auto can inherit a unique teammate's native grid and baseline. State different colors, visible body height or color limits explicitly. Use `file_id` only for an original you want to import unchanged.
 
 ## Directions and frames
