@@ -57,6 +57,18 @@ export async function check(send=fetch, key=process.env.SPRITEAI_KEY) {
   const call=async(name,args)=>JSON.parse((await rpc('tools/call',{name,arguments:args})).content[0].text);
   assert.deepEqual(await call('list_options',{}),options);
   const account=await call('get_account',{});
+  const status=await json('/api/v1/account',{headers});
+  for(const a of [account,status]){
+    assert.equal(a.billing.plan,a.plan);
+    assert.equal(a.billing.billing_url,base+'/account/billing');
+    assert.equal(a.billing.available,a.credits.left);
+    assert.ok(Number.isSafeInteger(a.billing.reserved)&&a.billing.reserved>=0);
+    assert.ok(['month','year',null].includes(a.billing.period));
+    assert.ok(a.billing.paid_until===null||Number.isFinite(Date.parse(a.billing.paid_until)));
+    assert.ok(!a.billing.next_expiry||Number.isFinite(Date.parse(a.billing.next_expiry.at))&&a.billing.next_expiry.credits>0);
+    assert.ok(['choose_plan','ends_at_term','manage','review_schedule','resolve_payment','continue_change'].includes(a.billing.next_action));
+    assert.deepEqual(Object.keys(a.billing).sort(),['available','billing_url','next_action','next_expiry','paid_until','period','plan','reserved']);
+  }
   for(const field of ['requests_per_minute','concurrent_jobs','in_use','queued','finishing','exports_left']){
     assert.ok(Number.isSafeInteger(account.limits[field])&&account.limits[field]>=0,'Invalid capacity field: '+field);
   }
