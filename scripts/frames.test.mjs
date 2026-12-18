@@ -72,3 +72,20 @@ test('ambiguous timeouts and repeated refunds count once per operation',()=>{
   assert.throws(()=>settleOperation(ledger,a,0),/receipt/);
   assert.equal(budgetForOperation(10,ledger,b,quote).remaining,0);
 });
+
+test('honor the longer JSON delay and reject CRC corruption even with a complete trailer',async()=>{
+  const corrupt=Buffer.from(png);corrupt[42]^=1;
+  const waits=[];let calls=0;
+  const opts=mock(async()=>{
+    calls++;
+    if(calls===1)return Response.json({retry_after_seconds:12},{status:429,headers:{'Retry-After':'1'}});
+    return new Response(calls===2?corrupt:png);
+  });
+  const data=await readFrames(clip,{...opts,pause:async ms=>waits.push(ms)});
+  assert.equal(calls,4);
+  assert.ok(waits[0]>=12000&&waits[0]<=12500);
+  assert.deepEqual(Buffer.from(data[0].bytes),png);
+  calls=0;
+  await assert.rejects(readFrames(clip,mock(async()=>{calls++;return new Response(null,{status:410});})),/410/);
+  assert.equal(calls,1);
+});

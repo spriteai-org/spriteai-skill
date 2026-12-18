@@ -2,6 +2,31 @@ import {retryDelay} from './recovery.mjs';
 // Use with a parsed get_animation clip. No URL guessing, cross-host redirects or disk writes.
 import {setTimeout as wait} from 'node:timers/promises';
 const png=[137,80,78,71,13,10,26,10];
+// A truncated download can still have a valid signature or a copied trailer.
+// Validate chunk framing, CRCs and a nonempty image stream without rendering it.
+const crcTable=Uint32Array.from({length:256},(_,x)=>{
+  for(let i=0;i<8;i++)x=(x&1)?0xedb88320^(x>>>1):x>>>1;
+  return x>>>0;
+});
+function validFrame(bytes){
+  if(!png.every((b,i)=>bytes[i]===b))return false;
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
+  let image=false;
+  for(let offset=8;offset+12<=bytes.length;){
+    const length=view.getUint32(offset),end=offset+8+length;
+    if(end+4>bytes.length)return false;
+    const type=String.fromCharCode(...bytes.subarray(offset+4,offset+8));
+    if(offset===8&&(type!=='IHDR'||length!==13||!view.getUint32(16)||!view.getUint32(20)))return false;
+    if(offset!==8&&type==='IHDR')return false;
+    let crc=0xffffffff;
+    for(let i=offset+4;i<end;i++)crc=(crc>>>8)^crcTable[(crc^bytes[i])&255];
+    if(((crc^0xffffffff)>>>0)!==view.getUint32(end))return false;
+    if(type==='IDAT'&&length)image=true;
+    if(type==='IEND')return image&&length===0&&end+4===bytes.length;
+    offset=end+4;
+  }
+  return false;
+}
 function listed(src){
   if(typeof src!=='string')throw Error('Missing frame URL. Refresh get_animation.');
   const url=new URL(src);
@@ -33,12 +58,14 @@ async function load(src,session){
         delay=0;continue;
       }
       if(response.status===429||response.status>=500){
-        delay=retryDelay(response,{},n);continue;
+        const detail=await response.json().catch(()=>null);
+        delay=retryDelay(response,detail?.error?.retry_after_seconds!=null?detail.error:detail??{},n);
+        continue;
       }
+      if(response.status===410)throw Error('Action retired (HTTP 410). Refresh the tool list and inspect the saved animation.');
       throw Error('Listed frame unavailable (HTTP '+response.status+'). Check access and the saved animation ID.');
     }
-    if(bytes.length>=20 && png.every((b,i)=>bytes[i]===b) &&
-       [73,69,78,68,174,66,96,130].every((b,i)=>bytes[bytes.length-8+i]===b))return bytes;
+    if(validFrame(bytes))return bytes;
   }
   throw Error('Could not retrieve a complete frame after three attempts.');
 }

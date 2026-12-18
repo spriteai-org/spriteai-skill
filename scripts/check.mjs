@@ -50,6 +50,17 @@ export async function check(send=fetch, key=process.env.SPRITEAI_KEY, {localOrig
   assert.deepEqual(fields('animate').quality.enum,options.animation.qualities.map(q=>q.id));
   assert.ok(fields('animate').facings.items.enum.includes('as')&&fields('approve_view').facing.enum.includes('as'));
   assert.ok(!names.includes('add_pose'));
+  assert.equal(fields('create_character').style_file_id.type,'string');
+  assert.equal(fields('create_motion').reference_files.maxItems,options.animation.frames.max);
+  assert.equal(fields('create_motion').keyframes.maxItems,fields('animate').middle_poses.maxItems+2);
+  assert.equal(fields('create_tileset').transparent_outer.type,'boolean');
+  assert.deepEqual(options.animation.rpgWalk.mirrorDefault,{mz:true,vx:false,xp:true});
+  assert.deepEqual(options.sound.qualities,options.animation.qualities.map(q=>q.id));
+  const price=options.tools.create_background.billing;
+  for(const tier of ['fast','pro'])for(const n of [3,4]){
+    assert.equal(price.separateLayers[n][tier],n*price.byQuality[tier]);
+  }
+  assert.equal(options.tools.create_texture.billing.mapsExtraCredits,0);
   assert.equal(fields('animate').middle_poses.maxItems,4);
   assert.ok(!tools.find(t=>t.name==='animate').inputSchema.required.includes('facings'));
   for(const field of ['start_pose','end_pose'])assert.equal(fields('animate')[field].type,'string');
@@ -70,6 +81,12 @@ export async function check(send=fetch, key=process.env.SPRITEAI_KEY, {localOrig
   assert.deepEqual(published,tools.map(({rest,...tool})=>tool));
   const call=async(name,args)=>JSON.parse((await rpc('tools/call',{name,arguments:args})).content[0].text);
   assert.deepEqual(await call('list_options',{}),options);
+  const moves=await call('list_motions',{});
+  const restMoves=await json('/api/v1/motions',{headers});
+  assert.deepEqual(moves.data.map(x=>x.id).sort(),restMoves.data.map(x=>x.id).sort());
+  const presets=moves.data.filter(m=>!m.custom);
+  assert.equal(new Set(presets.map(m=>m.id)).size,68);
+  result.presetMotions=presets.length;
   const account=await call('get_account',{});
   const status=await json('/api/v1/account',{headers});
   for(const a of [account,status]){
