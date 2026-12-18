@@ -38,3 +38,19 @@ export function settleOperation(ledger,id,charged){
      (entry.charged!=null&&entry.charged!==charged))throw Error('Check the final receipt.');
   entry.charged=charged;
 }
+
+// Schedule only job reads. Other steps such as get_batch stay in receipt.next.
+export function pollPlan(receipt,random=Math.random){
+  if(receipt.terminal===true)return [];
+  const requested=receipt.next?.filter(step=>step.tool==='get_job').map(step=>step.arguments?.job)??[];
+  const jobs=receipt.jobs??receipt.view_jobs??(receipt.job?[receipt.job]:[]);
+  const ids=requested.length?requested:receipt.next?[]:receipt.order_id?[receipt.order_id]:
+    jobs.filter(j=>!j.terminal&&!['succeeded','failed','partial','cancelled','canceled'].includes(j.status)).map(j=>j.id);
+  return [...new Set(ids)].map((job,i)=>{
+    if(typeof job!=='string'||!job.trim())throw Error('Verify the saved job receipt.');
+    const row=jobs.find(j=>j.id===job);
+    const delay=Math.max(1,Number(receipt.poll_after_seconds)||0,Number(row?.poll_after_seconds)||0,
+      Number(receipt.retry_after_seconds)||0);
+    return {tool:'get_job',arguments:{job},afterMs:Math.ceil(delay*1000+random()*400)+i*150};
+  });
+}

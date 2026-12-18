@@ -39,3 +39,14 @@ test('the production probe remains pinned to its canonical origin and rejects an
   },null),/Missing resource challenge/);
   assert.deepEqual(seen,[['https://spriteai.io/api/mcp','error']]);
 });
+
+test('poll one order or stagger unique unfinished jobs, preserving wait and retry floors',async()=>{
+  const {pollPlan}=await import('./recovery.mjs');
+  const jobs=[{id:'first',poll_after_seconds:6},{id:'second'},{id:'first'},{id:'done',status:'succeeded'}];
+  const base={jobs,poll_after_seconds:3,retry_after_seconds:4};
+  assert.deepEqual(pollPlan({...base,order_id:'order'},()=>0),[{tool:'get_job',arguments:{job:'order'},afterMs:4000}]);
+  assert.deepEqual(pollPlan(base,()=>0).map(x=>[x.arguments.job,x.afterMs]),[['first',6000],['second',4150]]);
+  assert.deepEqual(pollPlan({...base,terminal:true}),[]);
+  assert.deepEqual(pollPlan({...base,next:[{tool:'get_batch'}]}),[]);
+  assert.deepEqual(pollPlan({...base,next:[{tool:'get_job',arguments:{job:'run'}}]},()=>0)[0].arguments,{job:'run'});
+});

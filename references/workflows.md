@@ -47,6 +47,12 @@ For private PNGs, the optional Node helper `readFrames(clip)` in `scripts/frames
 
 For `export_sheet`, use the returned ZIP URL or entries in `files` only. Verify member sizes and the atlas before reporting receipt. A successful request alone does not confirm a complete download.
 
+## Polling and refresh
+
+Follow the job IDs in `next` once per interval. A single `order_id` can cover many slots. Keep every unit ID for final reconciliation and resume. For independent orders, stagger status checks and reuse one pending read for each ID. Use `pollPlan` in `scripts/recovery.mjs` to deduplicate job calls and schedule the next read. Honor a longer Retry-After on errors and resume the same receipt. Fetch a character when you need its updated artwork. Repeatedly reading all its outfits and animations slows down generation.
+
+Keep the snapshot private to the same key and workspace. For an explicit REST refresh, send the most recent ETag in If-None-Match. Reuse that snapshot on HTTP 304. For MCP `get_character`, copy `result._meta["spriteai.io/version"]` to `params._meta["spriteai.io/ifVersion"]` and reuse the matching snapshot only on `not_modified: true`. Omit the validator if you no longer have the corresponding data.
+
 ## Recovery and spending
 
 - Start with `get_account`. Check authorization scopes and expiry, available credits, queued and finishing work, model slots and export allowance. Spare capacity can change. A quote never reserves a slot.
