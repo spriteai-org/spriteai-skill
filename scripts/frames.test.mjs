@@ -33,3 +33,42 @@ test('a hole or a foreign origin fails before transmitting credentials',async()=
   }
   assert.equal(calls,0);
 });
+import {reserveBudget,retryDelay} from './recovery.mjs';
+test('wait for server hint, keep completed frames and reauthorize once',async()=>{
+  const waits=[],headers=[],cache=new Map();
+  let step=0;
+  const send=async (url,init)=>{
+    headers.push(init.headers.Authorization);
+    const status=[200,429,401,200][step++];
+    return new Response(status===200?png:null,{status,headers:{'Retry-After':'18'}});
+  };
+  await assert.rejects(readFrames(clip,{key:'first',send,cache,maxWaitMs:500}),/paused/);
+  assert.equal(cache.size,1);
+  await readFrames(clip,{key:'first',send,cache,renew:async()=>'second'});
+  assert.equal(headers.length,4);assert.equal(headers.at(-1),'Bearer second');
+  for(const status of [429,503]){
+    let n=0;
+    await readFrames(clip,{key:'local',pause:async ms=>waits.push(ms),
+      send:async()=>++n===1?new Response(null,{status,headers:{'Retry-After':'18'}}):new Response(png)});
+  }
+  assert.ok(waits.length===2&&waits.every(n=>n>=18000&&n<=18500));
+  assert.equal(retryDelay({status:429},{retry_after_seconds:20},0,()=>0),20000);
+});
+test('a group budget includes missing directions but the purchase cap covers only this operation',()=>{
+  const quote={executable:true,credits:5,goal:{credits:9}};
+  assert.throws(()=>reserveBudget(10,2,quote),/approval/);
+  assert.deepEqual(reserveBudget(11,2,quote),{max_credits:5,remaining:4});
+  assert.throws(()=>reserveBudget(11,2,{...quote,executable:false}),/blockers/);
+});
+
+import {budgetForOperation,settleOperation} from './recovery.mjs';
+test('ambiguous timeouts and repeated refunds count once per operation',()=>{
+  const ledger=new Map(),a=crypto.randomUUID(),b=crypto.randomUUID();
+  const quote={executable:true,credits:8};
+  assert.equal(budgetForOperation(10,ledger,a,quote).remaining,2);
+  assert.equal(budgetForOperation(10,ledger,a.toUpperCase(),quote).remaining,2);
+  assert.throws(()=>budgetForOperation(10,ledger,b,quote),/budget/);
+  settleOperation(ledger,a,2);settleOperation(ledger,a,2);
+  assert.throws(()=>settleOperation(ledger,a,0),/receipt/);
+  assert.equal(budgetForOperation(10,ledger,b,quote).remaining,0);
+});

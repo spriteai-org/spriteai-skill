@@ -56,6 +56,12 @@ export async function check(send=fetch, key=process.env.SPRITEAI_KEY) {
   assert.deepEqual(published,tools.map(({rest,...tool})=>tool));
   const call=async(name,args)=>JSON.parse((await rpc('tools/call',{name,arguments:args})).content[0].text);
   assert.deepEqual(await call('list_options',{}),options);
+  const account=await call('get_account',{});
+  for(const field of ['requests_per_minute','concurrent_jobs','in_use','queued','finishing','exports_left']){
+    assert.ok(Number.isSafeInteger(account.limits[field])&&account.limits[field]>=0,'Invalid capacity field: '+field);
+  }
+  assert.ok(account.authorization.scopes.some(scope=>['sprite:read','sprite:generate'].includes(scope)));
+  assert.ok(account.limits.spare_capacity_ceiling>=account.limits.concurrent_jobs);
   const args={name:'Moss',words:'Green forest courier',style:'pixel',pixel_size:32,quality:'fast',dry_run:true};
   const viaRest=await json('/api/v1/characters',{method:'POST',headers,body:JSON.stringify(args)});
   const viaMcp=await call('create_character',args);
