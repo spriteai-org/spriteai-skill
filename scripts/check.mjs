@@ -4,8 +4,15 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 
 const base='https://spriteai.io';
-export async function check(send=fetch, key=process.env.SPRITEAI_KEY) {
-  const http=async(path,init={})=>send(base+path,{redirect:'error',signal:AbortSignal.timeout(25000),...init});
+// A local bridge may serve a copy of the public production contract. Issuer,
+// challenge and resource URLs remain canonical. No key ever follows an override.
+export async function check(send=fetch, key=process.env.SPRITEAI_KEY, {localOrigin}={}) {
+  if(localOrigin!==undefined) {
+    if(typeof localOrigin!=='string'||!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(localOrigin)||
+       Number(localOrigin.split(':').at(-1))>65535)throw Error('Expected an IPv4 loopback HTTP origin with a port');
+    if(key)throw Error('Local discovery cannot receive credentials');
+  }
+  const http=async(path,init={})=>send((localOrigin??base)+path,{signal:AbortSignal.timeout(25000),...init,redirect:'error'});
   async function json(path,init){
     const response=await http(path,init);
     if(!response.ok)throw Error(path+' HTTP '+response.status);
@@ -89,7 +96,10 @@ export async function check(send=fetch, key=process.env.SPRITEAI_KEY) {
   return {...result,authenticated:true,schemasMatch:true,quotesMatch:true};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  check().then(result=>console.log(JSON.stringify(result))).catch(error=>{
+  const [flag,address,...rest]=process.argv.slice(2);
+  const probe=flag===undefined?check():flag==='--local'&&address&&!rest.length?
+    check(fetch,null,{localOrigin:address}):Promise.reject(Error('Usage: node scripts/check.mjs [--local http://127.0.0.1:PORT]'));
+  probe.then(result=>console.log(JSON.stringify(result))).catch(error=>{
     console.error('SpriteAI.io check failed. '+(error.name==='AssertionError'?'The live contract has changed.':error.message.slice(0,120)));
     process.exitCode=1;
   });
