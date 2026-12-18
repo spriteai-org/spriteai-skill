@@ -10,7 +10,7 @@ Pass the returned `id` as `file_id` with `name` to `upload_character`. The REST 
 
 Quote `make_views` with `character`, the chosen `look` and `facings`. For individual views choose `quality` and set `max_credits` to the accepted price. For a pack, use the exact `pack` and corresponding directions from `character.viewPacks` and omit quality. A pack has a fixed price when views are missing. Review newly drawn directions with `approve_view` before animating them, one facing and UUID per call. No approval is needed for the original.
 
-With 219, omitting `look` uses the outfit containing the default image, falling back to the first outfit if the default is unavailable. Pin the look ID to use a specific outfit. For both batch and single animations, omitting `facings` uses the current image. Send `["s"]` explicitly for a front-facing batch.
+Omitting `look` uses the outfit containing the default image, falling back to the first outfit if the default is unavailable. Pin the look ID to use a specific outfit. Omit `facings` for the current image or send `["as"]`; for a single animation you can also select a ready `source_image` within the look. Only request multiple compass directions when needed. Read `breakdown.animation_detail` for drawn and mirrored counts, `unitCredits`, and the animation charge. `goal.credits` includes missing directions; use the exact `goal.prepare` before paying. Keep the returned `directions.mirror` as the `mirror` argument after preparing the views, then quote again. Camera angle (`camera_angle` on creation/upload) is separate from heading. Auto follows the brief or supplied artwork.
 
 A saved side can supply its opposite by reflection when both are selected. The same rule applies to southeast and southwest, and northeast and northwest. Use `mirror: false` for asymmetric designs. Independently drawn sets can require all views. Use the actual quote.
 
@@ -18,9 +18,9 @@ Use `get_character` to choose a saved frame in the current outfit. Pass its ID a
 
 ## Animation options
 
-- For RPG Maker MV or MZ set `motion: "walk"` and `rpg_format: "mz"`. XP uses `"xp"`. Review newly drawn south, east and north directions. No approval is needed for the original. Omit facings, frames, mirror, custom poses and sound so the walking layout supplies its own settings. Check flipped details on the west row. Export with `engine: "rpgmaker"` and omit FPS.
+- For RPG Maker MV or MZ set `motion: "walk"` and `rpg_format: "mz"`. VX Ace uses `"vx"` and XP uses `"xp"`. Review newly drawn south, east and north directions. No approval is needed for the original. Omit facings, frames, mirror, custom poses and sound so the walking layout supplies its own settings. Check flipped details on the west row. Export with `engine: "rpgmaker"` and omit FPS.
 - `sound: true` buys one synced WAV per move across its directions. Check `list_options.sound` for supported durations. Wait for `audioStatus` and inspect `audioSrc` on the job or animation. Re-export after the WAV is ready. Changing playback FPS can desynchronize sound.
-- For Batch with a subscription or a qualifying credit pack, quote `start_batch` with `characters`, `motions`, `facings` and `pause_after_views: true` if views are missing. Use only compass directions for batches. For the original `as` view, use `animate` separately. Check the combination limit. Review `get_batch`, approve each required view, then quote `resume_batch` with the batch ID before continuing. Keep the remaining budget for the motion step.
+- For Batch with a subscription or a qualifying credit pack, quote `start_batch` with `characters`, `motions`, `facings` and `pause_after_views: true` if views are missing. Omit `facings` for the current image of each character, or send compass directions. Check the combination limit. Review `get_batch`, approve each required view, then quote `resume_batch` with the batch ID before continuing. Keep the remaining budget for the motion step.
 - For non-RPG exports, `cell` controls output size and `fps` controls playback. Default timing preserves generated frame durations. Engine formats and optional `files` come from options.
 
 ## Items and world assets
